@@ -42,19 +42,22 @@ TARGET_CHANNELS = [
         "schedule_times": None,          # None = SCHEDULE_TIMES ব্যবহার
         "friday_schedule_times": None,  # None = FRIDAY_SCHEDULE_TIMES ব্যবহার
         "approval_enabled": True,
-        "join_requests_per_run": 60,
+        "join_requests_per_run": 100,
     },
     # নতুন channel যোগ করতে নিচের block copy করে values দিন।
     # Target 2-এর source হবে Target 1; Target 3-এর source হবে Target 2।
       {
           "name": "Target 2",
-          "username": "@Bots_Bangladesh",
-          "id": -1003361310400,
+          "username": "@Dawah364",
+          "id": -1004329034994,
           "auto_username_tags": True,  # resolved chat-এর actual username থেকে tag
           "schedule_times": [("09:00", "AM")],
+                            [("12:00", "PM")],
+                            [("04:00", "PM")],
+                            [("09:00", "PM")],
           "friday_schedule_times": [("07:00", "AM")],
-          "approval_enabled": False,
-          "join_requests_per_run": 00,
+          "approval_enabled": True,
+          "join_requests_per_run": 100,
       },
 ]
 
