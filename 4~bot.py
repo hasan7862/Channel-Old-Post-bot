@@ -22,94 +22,86 @@ API_ID         = 37001641
 API_HASH       = "75aaefa6b305facc4745d25eb1fcf9f4"
 SESSION_STRING = "BQIIe4IAOVY8Maf6tHPWhP5SS2a0vm5hIeOb1P1139MhAFr7lD95448UTPZ8RbvY6Gs9dVIE4y_JkhNMU2EsZR2bZISvsw5c8UliSsP7TOAicoxlzCrmQ3jpLctLuhz106T8nPnogsLeTq6FZMCLxU6GI8aNHAk6DBFbAACwgKL886UDHwWziu930msy_QkSlIKBO6fz9TrRZqzX6vSjLPnhUTCSLOkTEWN-5V_w7FRznXeJrjXJdlDUDmJxCIhjg2uKNf4G4dNozWGc-s3TZrauRShzYwV616dQMDXZuEOFjuYfT2OkvSM8uorwJPcxs7JiDf5jUhbK6AeDA9cXRihSWxsD3AAAAAISgrD2AA"
 
-# 📢 Channel সনাক্তকরণ
-#    Username থাকলে username দিন (@ ছাড়া), না থাকলে "" রাখুন
-CHANNEL_USERNAME = "ALQalam365"          # অথবা "" ফাঁকা রাখুন
-CHANNEL_ID       = -1003797236998       # Channel ID (backup হিসেবে)
+# 📢 SOURCE CONFIG — Source channel-এর সব সেটিং একসাথে রাখুন
+# Username @ ছাড়া লিখুন। Username না থাকলে শুধু id রেখে username="" দিন।
+# Source-এর schedule এখানেই থাকবে।
+SOURCE_CONFIG = {
+    "name": "Al qalam 365",
+    "username": "ALQalam365",
+    "id": -1003797236998,
+    "search_tags": "#ALQalamBD",
+    "caption_tags": "",
+    "friday_caption_tags": "#Jumuah_Mubarak",
+    "schedule_times": [
+        ("12:00", "AM"),
+        ("03:45", "AM"),
+        ("03:45", "PM"),
+        ("10:30", "AM"),
+    ],
+    "friday_schedule_times": [
+        ("12:00", "AM"),
+        ("08:30", "AM"),
+        ("01:15", "PM"),
+    ],
+}
 
-# 📢 Chain channels — ক্রমানুসারে Source → Target 1 → Target 2 → Target 3
-# Target 1-এর schedule না দিলে পুরনো SCHEDULE_TIMES / FRIDAY_SCHEDULE_TIMES
-# ব্যবহার হবে। পরের target-গুলোর schedule আলাদা করে দিন।
-# প্রতিটি target আগের channel-এর tagged পুরনো post থেকে নেবে।
-# approval_enabled=True হলে ওই channel-এর pending join request approve হবে।
+# পুরনো variable name-গুলো code-এর compatibility-এর জন্য রাখা হয়েছে।
+CHANNEL_USERNAME = SOURCE_CONFIG["username"]
+CHANNEL_ID = SOURCE_CONFIG["id"]
+SOURCE_SEARCH_TAGS = SOURCE_CONFIG["search_tags"]
+SOURCE_CAPTION_TAGS = SOURCE_CONFIG["caption_tags"]
+FRIDAY_SOURCE_CAPTION_TAGS = SOURCE_CONFIG["friday_caption_tags"]
+SCHEDULE_TIMES = SOURCE_CONFIG["schedule_times"]
+FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
+
+# 📢 TARGET CONFIG — প্রতিটি target-এর সব সেটিং ও নিজস্ব schedule এক block-এ
+# নতুন target যোগ করতে নিচের যেকোনো block copy করে name/username/id/schedule বদলান।
+# Chain: Source → Target 1 → Target 2 → নতুন target (যদি যোগ করেন)
 TARGET_CHANNELS = [
     {
         "name": "Target 1",
         "username": "Islamic_Stor",
-        "auto_username_tags": True,
         "id": -1003704917412,
-        "legacy_search_tags": "#IslamicStore",  # পুরনো post খোঁজার জন্য; নতুন caption-এ যাবে না
-        "schedule_times": None,          # None = SCHEDULE_TIMES ব্যবহার
-        "friday_schedule_times": None,  # None = FRIDAY_SCHEDULE_TIMES ব্যবহার
+        "auto_username_tags": True,
+        "legacy_search_tags": "#IslamicStore",
+        "schedule_times": [
+            ("12:00", "AM"),
+            ("03:45", "AM"),
+            ("03:45", "PM"),
+            ("10:30", "AM"),
+        ],
+        "friday_schedule_times": [
+            ("12:00", "AM"),
+            ("08:30", "AM"),
+            ("01:15", "PM"),
+        ],
         "approval_enabled": True,
-        "join_requests_per_run": 100,
+        "join_requests_per_run": 80,
     },
-    # নতুন channel যোগ করতে নিচের block copy করে values দিন।
-    # Target 2-এর source হবে Target 1; Target 3-এর source হবে Target 2।
-      {
-          "name": "Target 2",
-          "username": "@Dawah364",
-          "id": -1004329034994,
-          "auto_username_tags": True,  # resolved chat-এর actual username থেকে tag
-          "schedule_times": [("09:00", "AM")],
-                            [("12:00", "PM")],
-                            [("04:00", "PM")],
-                            [("11:08", "PM")],
-          "friday_schedule_times": [("07:00", "AM")],
-          "approval_enabled": True,
-          "join_requests_per_run": 100,
-      },
+    {
+        "name": "Target 2",
+        "username": "Dawah364",
+        "id": -1004329034994,
+        "auto_username_tags": True,
+        "legacy_search_tags": "#Dawah364",
+        "schedule_times": [
+            ("09:00", "AM"),
+            ("12:00", "PM"),
+            ("04:00", "PM"),
+            ("11:35", "PM"),
+        ],
+        "friday_schedule_times": [("07:00", "AM")],
+        "approval_enabled": True,
+        "join_requests_per_run": 80,
+    },
 ]
-
-# 🏷️ Channel tag automation
-# নতুন caption-এর hashtag/@username প্রতিবার Telegram থেকে resolved actual
-# channel username দেখে তৈরি হবে; নিচে আলাদা tag name লেখার দরকার নেই।
-# Legacy search tag শুধু পুরনো Source posts খুঁজতে ব্যবহৃত হয়; নতুন caption-এ যায় না।
-SOURCE_SEARCH_TAGS = "#ALQalamBD"
-SOURCE_CAPTION_TAGS = ""
-# Friday marker chain-এর Friday post চিনতে সাহায্য করে; এটি channel handle নয়।
-FRIDAY_SOURCE_CAPTION_TAGS = "#Jumuah_Mubarak"
 
 # JOIN_REQUESTS_PER_RUN হলো channel-specific limit না দিলে ব্যবহৃত legacy default;
 # approval_enabled=True/False দিয়ে প্রতিটি target-এর approval চালু/বন্ধ করুন।
-JOIN_REQUESTS_PER_RUN = 60
+JOIN_REQUESTS_PER_RUN = 80
 
-# ⏰ Auto Refresh সময়সূচি (বাংলাদেশ সময় — ১২ ঘণ্টা AM/PM)
-#
-#    ফরম্যাট: ("ঘণ্টা:মিনিট", "AM/PM")
-#
-#    উদাহরণ:
-#      ("6:00",  "AM")  →  ভোর ৬:০০
-#    এই root schedule Target 1-এর fallback; Target 2+ এর schedule
-#    TARGET_CHANNELS-এর প্রতিটি channel object-এ আলাদা করে দিন।
-#
-#    ✅ যত খুশি লাইন যোগ করুন — কোনো সীমা নেই
-# ---------------------------------------------------------------
-SCHEDULE_TIMES = [
-      ("12:00", "AM"),
-      ("03:45", "AM"),
-      ("03:45", "PM"),
-      ("10:30", "AM"),
-    # ("03:45", "PM"),
-    # ("04:30", "PM"),
-    # ("11:00", "PM"),
-]
-
-# 🕌 শুক্রবারের Jumuah পোস্টের আলাদা সময়সূচি (বাংলাদেশ সময়)
-#
-#    এখানে সময় দিলে শুক্রবারে SCHEDULE_TIMES আর ব্যবহার হবে না;
-#    শুধু এই তালিকার সময়গুলোতেই Jumuah পোস্ট Refresh হবে।
-#
-#    তালিকাটি খালি রাখলে আগের নিয়ম বজায় থাকবে — শুক্রবারেও
-#    SCHEDULE_TIMES-এর সময়ে Jumuah পোস্ট Refresh হবে।
-# ---------------------------------------------------------------
-FRIDAY_SCHEDULE_TIMES = [
-        ("12:00", "AM"),
-      # ("03:45", "AM"),
-        ("08:30", "AM"),
-      # ("11:45", "AM"),
-        ("01:15", "PM"),
-]
+# Source এবং Target schedule উপরের নিজ নিজ config block-এ আছে।
+# Format: ("ঘণ্টা:মিনিট", "AM/PM") — যত খুশি সময় যোগ করা যাবে।
 
 # 📦 Refresh policy
 # প্রতিটি scheduled time-এ source channel-এর সব পোস্টের মধ্যে
