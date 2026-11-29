@@ -54,7 +54,7 @@ TARGET_CHANNELS = [
           "schedule_times": [("09:00", "AM")],
                             [("12:00", "PM")],
                             [("04:00", "PM")],
-                            [("09:00", "PM")],
+                            [("11:08", "PM")],
           "friday_schedule_times": [("07:00", "AM")],
           "approval_enabled": True,
           "join_requests_per_run": 100,
