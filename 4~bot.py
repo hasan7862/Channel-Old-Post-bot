@@ -60,7 +60,7 @@ FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 # GEMINI_API_KEY_1 / GEMINI_API_KEY_2 ব্যবহার করাই ভালো; খালি slot নিজে থেকে বাদ যাবে।
 GEMINI_API_KEYS = [
     "🫯A🥱Q.A🌼b8RN🫰6LqhAQ🍂9uhM-B3🦋brI5HwEzq🌹CoQ23kTuhx9🍁LS-E-bqceAJw💔",  # Gemini API key 1
-    "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣",  # Gemini API key 2
+    "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣"",  # Gemini API key 2
     # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
     # "আপনার Gemini API key 3",
 ]
@@ -68,13 +68,15 @@ AI_IMAGE_CAPTION_ENABLED = True  # channel config-এ False হলে ওই cha
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 AI_IMAGE_CAPTION_ONLY_IF_EMPTY = True
 AI_IMAGE_CAPTION_PROMPT = (
-    "ছবির ভেতরে যে লেখা স্পষ্টভাবে দেখা যায়, সেটিই caption হিসেবে হুবহু লিখুন। "
-    "কোনো সারাংশ, ব্যাখ্যা, দৃশ্যের বর্ণনা, অনুমান বা নিজের কথা যোগ করবেন না। "
-    "ছবিতে থাকা Arabic, Bengali ও অন্যান্য দৃশ্যমান লেখার মূল শব্দ ও বাক্য অপরিবর্তিত রাখুন; "
-    "যতটা সম্ভব line break বজায় রাখুন। ছবিতে কোনো লেখা bold/গাঢ় হলে তার চারপাশে <b> ও </b> দিন; "
-    "অন্য লেখায় এই marker দেবেন না। লেখা অস্পষ্ট হলে বানিয়ে লিখবেন না। "
-    "ছবির বাইরের Telegram UI, channel header, সময়, view count বা hashtag লিখবেন না। "
-    "শুধু ছবির ভেতরের final caption text দিন—কোনো heading বা ব্যাখ্যা নয়।"
+    "এই ইসলামিক পোস্টের image দেখে channel-এর জন্য caption তৈরি করুন। Source-এ কোনো text caption নেই, "
+    "তাই ছবির লেখা বুঝে নিচের নিয়মে final caption লিখুন। ছবির মূল Bengali quote/আয়াত, প্রয়োজনীয় "
+    "সূরা-নাম ও আয়াত নম্বর, হাদিসের বক্তব্য ও reference, অথবা দোয়ার লেখা রাখুন। "
+    "ছবিতে Quran-এর আয়াত বা স্পষ্ট দোয়া থাকলে তার Arabic text-ও হুবহু রাখুন; শুধু decorative Arabic, "
+    "logo, title বা অর্থহীন অলংকারমূলক লেখা caption-এ লিখবেন না। ছবির বক্তব্যের সঙ্গে সম্পর্কহীন "
+    "design credit সাধারণত বাদ দিন। কোনো summary, দৃশ্যের বর্ণনা, অনুমান বা নিজের কথা যোগ করবেন না। "
+    "যে লেখা নেবেন তা যতটা সম্ভব হুবহু ও একই line break-এ লিখুন। ছবিতে কোনো লেখা bold/গাঢ় হলে "
+    "শুধু সেই অংশের চারপাশে <b> ও </b> দিন। ছবির বাইরের Telegram UI, channel header, সময়, view count "
+    "বা hashtag লিখবেন না। শুধু final caption text দিন—কোনো heading বা ব্যাখ্যা নয়।"
 )
 
 # 📢 TARGET CONFIG — প্রতিটি target-এর সব সেটিং ও নিজস্ব schedule এক block-এ
@@ -100,7 +102,7 @@ TARGET_CHANNELS = [
             ("01:15", "PM"),
         ],
         "approval_enabled": True,
-        "join_requests_per_run": 100,
+        "join_requests_per_run": 80,
     },
     {
         "name": "Target 2",
@@ -112,13 +114,12 @@ TARGET_CHANNELS = [
         "schedule_times": [
             ("09:00", "AM"),
             ("12:00", "PM"),
-            ("04:30", "PM"),
-            ("11:30", "PM"),
-            ("01:55", "PM"), 
+            ("04:00", "PM"),
+            ("02:25", "PM"),
         ],
         "friday_schedule_times": [("07:00", "AM")],
         "approval_enabled": True,
-        "join_requests_per_run": 600,
+        "join_requests_per_run": 80,
     },
 ]
 
@@ -720,10 +721,11 @@ def _gemini_caption_pipeline_sync(image_bytes: bytes, mime_type: str) -> str:
         return draft
 
     review_prompt = (
-        "ছবির ভেতরের দৃশ্যমান লেখার সঙ্গে নিচের draft caption হুবহু মিলিয়ে পরীক্ষা করুন। "
-        "draft-এ সারাংশ, ব্যাখ্যা, দৃশ্যের বর্ণনা বা ছবিতে নেই এমন তথ্য থাকলে বাদ দিন। "
-        "Arabic/Bengali মূল লেখা যতটা স্পষ্ট দেখা যায় ঠিক রাখুন; ভুল থাকলে শুধরে দিন। "
-        "ছবিতে bold অংশ থাকলে শুধু সেই অংশে <b>...</b> marker রাখুন। "
+        "ছবির সঙ্গে নিচের draft caption মিলিয়ে final channel caption ঠিক করুন। "
+        "মূল Bengali quote/আয়াত, প্রয়োজনীয় সূরা-নাম ও নম্বর, হাদিস/reference বা দোয়া রাখুন। "
+        "Quran-এর আয়াত বা স্পষ্ট দোয়া হলে Arabic রাখুন; decorative Arabic, logo, title, "
+        "অপ্রাসঙ্গিক design credit, summary বা দৃশ্যের বর্ণনা বাদ দিন। "
+        "মূল লেখা যতটা স্পষ্ট দেখা যায় ঠিক রাখুন এবং bold অংশে শুধু <b>...</b> marker রাখুন। "
         "সঠিক হলে একই লেখা রাখুন। শুধু ছবির ভেতরের final caption text দিন—কোনো ব্যাখ্যা বা hashtag নয়।\n\n"
         f"DRAFT:\n{draft}"
     )
@@ -1046,11 +1048,8 @@ async def run_refresh(target_index: int = 0):
             logger.info(f"🎯 {upstream_config.get('name')} থেকে oldest post id={old_id} নির্বাচিত")
             upstream_new = None
             try:
-                # For captionless/tag-only image posts, generate one Bengali summary
-                # before the same caption is copied through the chain.
-                caption = await generate_image_caption(
-                    client, msg, caption, channel_config=target_config
-                )
+                # Upstream copy always keeps the upstream channel's own caption.
+                # AI is applied separately below only when this target enables it.
                 upstream_caption, upstream_entities = channel_caption_payload(
                     caption, upstream_config, is_friday,
                     getattr(upstream_chat, "username", None),
@@ -1060,8 +1059,11 @@ async def run_refresh(target_index: int = 0):
                     caption_entities=upstream_entities,
                 )
                 logger.info(f"✅ {upstream_config.get('name')} refreshed copy → {upstream_new.id}")
+                target_caption = await generate_image_caption(
+                    client, msg, caption, channel_config=target_config
+                )
                 target_caption_text, target_entities = channel_caption_payload(
-                    caption, target_config, is_friday,
+                    target_caption, target_config, is_friday,
                     getattr(target_chat, "username", None),
                 )
                 target_new = await copy_to_target_with_caption(
