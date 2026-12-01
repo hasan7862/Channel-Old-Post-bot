@@ -90,7 +90,6 @@ TARGET_CHANNELS = [
         "legacy_search_tags": "#IslamicStore",
         "schedule_times": [
             ("12:00", "AM"),
-            ("01:36", "PM"),
             ("03:45", "AM"),
             ("03:45", "PM"),
             ("10:30", "AM"),
@@ -115,6 +114,7 @@ TARGET_CHANNELS = [
             ("12:00", "PM"),
             ("04:30", "PM"),
             ("11:30", "PM"),
+            ("01:45", "PM"), 
         ],
         "friday_schedule_times": [("07:00", "AM")],
         "approval_enabled": True,
