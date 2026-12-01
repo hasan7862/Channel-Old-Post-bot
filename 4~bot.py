@@ -68,9 +68,12 @@ AI_IMAGE_CAPTION_ENABLED = True  # channel config-এ False হলে ওই cha
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 AI_IMAGE_CAPTION_ONLY_IF_EMPTY = True
 AI_IMAGE_CAPTION_PROMPT = (
-    "এই ছবিটি দেখে ১-৩ বাক্যে সঠিক সংক্ষিপ্ত বাংলা সারাংশ লিখুন। "
-    "শুধু ছবিতে স্পষ্টভাবে দেখা বা পড়া যায় এমন তথ্য লিখুন; অনুমান বা বানানো তথ্য লিখবেন না। "
-    "শুধু সারাংশ দিন—heading, markdown বা hashtag নয়।"
+    "ছবির ভেতরে যে লেখা স্পষ্টভাবে দেখা যায়, সেটিই caption হিসেবে হুবহু লিখুন। "
+    "কোনো সারাংশ, ব্যাখ্যা, দৃশ্যের বর্ণনা, অনুমান বা নিজের কথা যোগ করবেন না। "
+    "ছবিতে থাকা Arabic, Bengali ও অন্যান্য দৃশ্যমান লেখার মূল শব্দ ও বাক্য অপরিবর্তিত রাখুন; "
+    "যতটা সম্ভব line break বজায় রাখুন। লেখা অস্পষ্ট হলে বানিয়ে লিখবেন না। "
+    "ছবির বাইরের Telegram UI, channel header, সময়, view count বা hashtag লিখবেন না। "
+    "শুধু ছবির ভেতরের final caption text দিন—কোনো heading বা ব্যাখ্যা নয়।"
 )
 
 # 📢 TARGET CONFIG — প্রতিটি target-এর সব সেটিং ও নিজস্ব schedule এক block-এ
@@ -106,7 +109,7 @@ TARGET_CHANNELS = [
         "auto_username_tags": True,
         "legacy_search_tags": "#Dawah364",
         "schedule_times": [
-            ("08:10", "AM"),
+            ("09:00", "AM"),
             ("12:00", "PM"),
             ("04:00", "PM"),
             ("11:08", "PM"),
@@ -629,7 +632,7 @@ def _gemini_call_sync(
                 {"text": prompt},
             ]
         }],
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 220},
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 600},
     }
     endpoint = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
@@ -646,7 +649,7 @@ def _gemini_call_sync(
     result = _extract_gemini_response_text(payload)
     if not result:
         raise RuntimeError("Gemini returned an empty response")
-    return result[:900].strip()
+    return result[:1800].strip()
 
 
 def _gemini_caption_pipeline_sync(image_bytes: bytes, mime_type: str) -> str:
@@ -687,9 +690,10 @@ def _gemini_caption_pipeline_sync(image_bytes: bytes, mime_type: str) -> str:
         return draft
 
     review_prompt = (
-        "এই ছবির দৃশ্য/লেখার সঙ্গে নিচের বাংলা draft caption মিলিয়ে পরীক্ষা করুন। "
-        "ভুল, অনুমান বা ছবিতে নেই এমন তথ্য থাকলে ঠিক করে দিন; সঠিক হলে একই caption রাখুন। "
-        "শুধু চূড়ান্ত ১-৩ বাক্যের বাংলা caption দিন, কোনো ব্যাখ্যা বা hashtag নয়।\n\n"
+        "ছবির ভেতরের দৃশ্যমান লেখার সঙ্গে নিচের draft caption হুবহু মিলিয়ে পরীক্ষা করুন। "
+        "draft-এ সারাংশ, ব্যাখ্যা, দৃশ্যের বর্ণনা বা ছবিতে নেই এমন তথ্য থাকলে বাদ দিন। "
+        "Arabic/Bengali মূল লেখা যতটা স্পষ্ট দেখা যায় ঠিক রাখুন; ভুল থাকলে শুধরে দিন। "
+        "সঠিক হলে একই লেখা রাখুন। শুধু ছবির ভেতরের final caption text দিন—কোনো ব্যাখ্যা বা hashtag নয়।\n\n"
         f"DRAFT:\n{draft}"
     )
     # Draft key বাদ দিয়ে পরের key-কে reviewer করা হয়; তৃতীয়/পরের key-ও fallback।
