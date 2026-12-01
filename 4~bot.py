@@ -59,8 +59,8 @@ FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 # এখানে নিজের Gemini key ১ ও ২ বসাতে পারেন। নিরাপত্তার জন্য environment variable
 # GEMINI_API_KEY_1 / GEMINI_API_KEY_2 ব্যবহার করাই ভালো; খালি slot নিজে থেকে বাদ যাবে।
 GEMINI_API_KEYS = [
-    "AQ.Ab8RN6LzQeGCJbJuXbKlKNT7G40tnumP3o6w6H62_p_EVgRpHA",  # Gemini API key 1
-    "AQ.Ab8RN6IwRXJ1mLKD3pB_ChOp-6zC9xivwDimroL7n5uvp8G6Hw",  # Gemini API key 2
+    "",  # Gemini API key 1
+    "",  # Gemini API key 2
     # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
     # "আপনার Gemini API key 3",
 ]
@@ -109,7 +109,7 @@ TARGET_CHANNELS = [
         "auto_username_tags": True,
         "legacy_search_tags": "#Dawah364",
         "schedule_times": [
-            ("08:21", "AM"),
+            ("09:00", "AM"),
             ("12:00", "PM"),
             ("04:00", "PM"),
             ("11:08", "PM"),
@@ -592,7 +592,12 @@ def _caption_has_meaningful_text(caption: str) -> bool:
 
 
 def _gemini_api_keys() -> list:
-    """Config এবং environment থেকে unique Gemini keys-এর ordered list ফেরত দেয়।"""
+    """Config/environment keys থেকে emoji ও অবৈধ character বাদ দিয়ে unique list ফেরত দেয়।"""
+    def clean_key(value) -> str:
+        # Gemini key-তে রাখা emoji, space বা অন্য Unicode separator সরানো হয়।
+        # Valid key characters: ASCII letters, digits, dot, underscore, hyphen.
+        return re.sub(r"[^A-Za-z0-9._-]", "", str(value or "").strip())
+
     candidates = list(GEMINI_API_KEYS or [])
     candidates.extend([
         os.getenv("GEMINI_API_KEY_1", ""),
@@ -601,7 +606,7 @@ def _gemini_api_keys() -> list:
     ])
     keys, seen = [], set()
     for value in candidates:
-        key = str(value or "").strip()
+        key = clean_key(value)
         if key and key not in seen:
             keys.append(key)
             seen.add(key)
