@@ -59,8 +59,8 @@ FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 # এখানে নিজের Gemini key ১ ও ২ বসাতে পারেন। নিরাপত্তার জন্য environment variable
 # GEMINI_API_KEY_1 / GEMINI_API_KEY_2 ব্যবহার করাই ভালো; খালি slot নিজে থেকে বাদ যাবে।
 GEMINI_API_KEYS = [
-    "",  # Gemini API key 1
-    "",  # Gemini API key 2
+    "🫯A🥱Q.A🌼b8RN🫰6LqhAQ🍂9uhM-B3🦋brI5HwEzq🌹CoQ23kTuhx9🍁LS-E-bqceAJw💔",  # Gemini API key 1
+    "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣",  # Gemini API key 2
     # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
     # "আপনার Gemini API key 3",
 ]
@@ -109,7 +109,7 @@ TARGET_CHANNELS = [
         "auto_username_tags": True,
         "legacy_search_tags": "#Dawah364",
         "schedule_times": [
-            ("09:00", "AM"),
+            ("08:45", "AM"),
             ("12:00", "PM"),
             ("04:00", "PM"),
             ("11:08", "PM"),
