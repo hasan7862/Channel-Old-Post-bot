@@ -115,7 +115,7 @@ TARGET_CHANNELS = [
             ("09:00", "AM"),
             ("12:00", "PM"),
             ("04:00", "PM"),
-            ("02:25", "PM"),
+            ("02:35", "PM"),
         ],
         "friday_schedule_times": [("07:00", "AM")],
         "approval_enabled": True,
