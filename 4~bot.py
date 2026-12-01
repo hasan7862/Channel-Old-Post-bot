@@ -109,7 +109,7 @@ TARGET_CHANNELS = [
         "auto_username_tags": True,
         "legacy_search_tags": "#Dawah364",
         "schedule_times": [
-            ("09:00", "AM"),
+            ("08:21", "AM"),
             ("12:00", "PM"),
             ("04:00", "PM"),
             ("11:08", "PM"),
