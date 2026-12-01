@@ -71,7 +71,8 @@ AI_IMAGE_CAPTION_PROMPT = (
     "ছবির ভেতরে যে লেখা স্পষ্টভাবে দেখা যায়, সেটিই caption হিসেবে হুবহু লিখুন। "
     "কোনো সারাংশ, ব্যাখ্যা, দৃশ্যের বর্ণনা, অনুমান বা নিজের কথা যোগ করবেন না। "
     "ছবিতে থাকা Arabic, Bengali ও অন্যান্য দৃশ্যমান লেখার মূল শব্দ ও বাক্য অপরিবর্তিত রাখুন; "
-    "যতটা সম্ভব line break বজায় রাখুন। লেখা অস্পষ্ট হলে বানিয়ে লিখবেন না। "
+    "যতটা সম্ভব line break বজায় রাখুন। ছবিতে কোনো লেখা bold/গাঢ় হলে তার চারপাশে <b> ও </b> দিন; "
+    "অন্য লেখায় এই marker দেবেন না। লেখা অস্পষ্ট হলে বানিয়ে লিখবেন না। "
     "ছবির বাইরের Telegram UI, channel header, সময়, view count বা hashtag লিখবেন না। "
     "শুধু ছবির ভেতরের final caption text দিন—কোনো heading বা ব্যাখ্যা নয়।"
 )
@@ -89,6 +90,7 @@ TARGET_CHANNELS = [
         "legacy_search_tags": "#IslamicStore",
         "schedule_times": [
             ("12:00", "AM"),
+            ("01:36", "PM"),
             ("03:45", "AM"),
             ("03:45", "PM"),
             ("10:30", "AM"),
@@ -109,10 +111,10 @@ TARGET_CHANNELS = [
         "auto_username_tags": True,
         "legacy_search_tags": "#Dawah364",
         "schedule_times": [
-            ("08:45", "AM"),
+            ("09:00", "AM"),
             ("12:00", "PM"),
-            ("04:00", "PM"),
-            ("11:08", "PM"),
+            ("04:30", "PM"),
+            ("11:30", "PM"),
         ],
         "friday_schedule_times": [("07:00", "AM")],
         "approval_enabled": True,
@@ -242,6 +244,28 @@ def caption_without_tags(caption: str) -> str:
     base = re.sub(r"(?<!\w)#[^\s#]+", "", base)
     base = re.sub(r"[ \t]+\n", "\n", base)
     return re.sub(r"\n{3,}", "\n\n", base).strip()
+
+
+def _strip_bold_markers(caption: str):
+    """AI-এর <b>...</b> marker সরিয়ে Telegram Bold entities তৈরি করে।"""
+    pattern = re.compile(r"<b>(.*?)</b>", flags=re.IGNORECASE | re.DOTALL)
+    pieces = []
+    entities = []
+    cursor = 0
+    for match in pattern.finditer(caption or ""):
+        plain_before = caption[cursor:match.start()]
+        pieces.append(plain_before)
+        bold_text = match.group(1)
+        bold_offset = _utf16_length("".join(pieces))
+        pieces.append(bold_text)
+        entities.append(MessageEntity(
+            type=enums.MessageEntityType.BOLD,
+            offset=bold_offset,
+            length=_utf16_length(bold_text),
+        ))
+        cursor = match.end()
+    pieces.append(caption[cursor:])
+    return "".join(pieces), entities
 
 
 def caption_with_tags(caption: str, tag_config: str) -> str:
@@ -501,12 +525,13 @@ def channel_caption_payload(
         marker_tags = parse_tags(marker_config)
 
     base = caption_without_tags(caption)
+    base, caption_entities = _strip_bold_markers(base)
     body_parts = marker_tags + ([pair_text] if pair_text else [])
     body = " ".join(body_parts)
     prefix = base + ("\n\n" if base and body else "")
     rendered = prefix + body
 
-    entities = []
+    entities = list(caption_entities)
     if pair_text:
         bold_prefix = prefix
         if marker_tags:
@@ -698,6 +723,7 @@ def _gemini_caption_pipeline_sync(image_bytes: bytes, mime_type: str) -> str:
         "ছবির ভেতরের দৃশ্যমান লেখার সঙ্গে নিচের draft caption হুবহু মিলিয়ে পরীক্ষা করুন। "
         "draft-এ সারাংশ, ব্যাখ্যা, দৃশ্যের বর্ণনা বা ছবিতে নেই এমন তথ্য থাকলে বাদ দিন। "
         "Arabic/Bengali মূল লেখা যতটা স্পষ্ট দেখা যায় ঠিক রাখুন; ভুল থাকলে শুধরে দিন। "
+        "ছবিতে bold অংশ থাকলে শুধু সেই অংশে <b>...</b> marker রাখুন। "
         "সঠিক হলে একই লেখা রাখুন। শুধু ছবির ভেতরের final caption text দিন—কোনো ব্যাখ্যা বা hashtag নয়।\n\n"
         f"DRAFT:\n{draft}"
     )
