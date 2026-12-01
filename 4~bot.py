@@ -29,6 +29,7 @@ SOURCE_CONFIG = {
     "name": "Al qalam 365",
     "username": "ALQalam365",
     "id": -1003797236998,
+    "ai_image_caption_enabled": False,
     "search_tags": "#ALQalamBD",
     "caption_tags": "",
     "friday_caption_tags": "#Jumuah_Mubarak",
@@ -54,6 +55,24 @@ FRIDAY_SOURCE_CAPTION_TAGS = SOURCE_CONFIG["friday_caption_tags"]
 SCHEDULE_TIMES = SOURCE_CONFIG["schedule_times"]
 FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 
+# AI image-caption settings.
+# এখানে নিজের Gemini key ১ ও ২ বসাতে পারেন। নিরাপত্তার জন্য environment variable
+# GEMINI_API_KEY_1 / GEMINI_API_KEY_2 ব্যবহার করাই ভালো; খালি slot নিজে থেকে বাদ যাবে।
+GEMINI_API_KEYS = [
+    "AQ.Ab8RN6LzQeGCJbJuXbKlKNT7G40tnumP3o6w6H62_p_EVgRpHA",  # Gemini API key 1
+    "AQ.Ab8RN6IwRXJ1mLKD3pB_ChOp-6zC9xivwDimroL7n5uvp8G6Hw",  # Gemini API key 2
+    # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
+    # "আপনার Gemini API key 3",
+]
+AI_IMAGE_CAPTION_ENABLED = True  # channel config-এ False হলে ওই channel-এ বন্ধ থাকবে
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+AI_IMAGE_CAPTION_ONLY_IF_EMPTY = True
+AI_IMAGE_CAPTION_PROMPT = (
+    "এই ছবিটি দেখে ১-৩ বাক্যে সঠিক সংক্ষিপ্ত বাংলা সারাংশ লিখুন। "
+    "শুধু ছবিতে স্পষ্টভাবে দেখা বা পড়া যায় এমন তথ্য লিখুন; অনুমান বা বানানো তথ্য লিখবেন না। "
+    "শুধু সারাংশ দিন—heading, markdown বা hashtag নয়।"
+)
+
 # 📢 TARGET CONFIG — প্রতিটি target-এর সব সেটিং ও নিজস্ব schedule এক block-এ
 # নতুন target যোগ করতে নিচের যেকোনো block copy করে name/username/id/schedule বদলান।
 # Chain: Source → Target 1 → Target 2 → নতুন target (যদি যোগ করেন)
@@ -62,6 +81,7 @@ TARGET_CHANNELS = [
         "name": "Target 1",
         "username": "Islamic_Stor",
         "id": -1003704917412,
+        "ai_image_caption_enabled": False,
         "auto_username_tags": True,
         "legacy_search_tags": "#IslamicStore",
         "schedule_times": [
@@ -76,29 +96,30 @@ TARGET_CHANNELS = [
             ("01:15", "PM"),
         ],
         "approval_enabled": True,
-        "join_requests_per_run": 80,
+        "join_requests_per_run": 100,
     },
     {
         "name": "Target 2",
         "username": "Dawah364",
         "id": -1004329034994,
+        "ai_image_caption_enabled": True,
         "auto_username_tags": True,
         "legacy_search_tags": "#Dawah364",
         "schedule_times": [
-            ("09:00", "AM"),
+            ("08:10", "AM"),
             ("12:00", "PM"),
             ("04:00", "PM"),
-            ("11:35", "PM"),
+            ("11:08", "PM"),
         ],
         "friday_schedule_times": [("07:00", "AM")],
         "approval_enabled": True,
-        "join_requests_per_run": 80,
+        "join_requests_per_run": 100,
     },
 ]
 
 # JOIN_REQUESTS_PER_RUN হলো channel-specific limit না দিলে ব্যবহৃত legacy default;
 # approval_enabled=True/False দিয়ে প্রতিটি target-এর approval চালু/বন্ধ করুন।
-JOIN_REQUESTS_PER_RUN = 80
+JOIN_REQUESTS_PER_RUN = 60
 
 # Source এবং Target schedule উপরের নিজ নিজ config block-এ আছে।
 # Format: ("ঘণ্টা:মিনিট", "AM/PM") — যত খুশি সময় যোগ করা যাবে।
@@ -114,10 +135,13 @@ JOIN_REQUESTS_PER_RUN = 80
 # ====================================================================
 
 import asyncio
+import base64
 import logging
 import json
 import os
 import re
+import urllib.request
+import urllib.error
 import pytz
 from datetime import datetime
 from threading import Thread, Lock
@@ -558,6 +582,174 @@ def channel_post_is_eligible(
     return has_channel_tag and not any(tag in text_value for tag in JUMUAH_TAGS)
 
 
+def _caption_has_meaningful_text(caption: str) -> bool:
+    """Return False for empty captions or captions containing only hashtags/mentions."""
+    cleaned = re.sub(r"[#@][A-Za-z0-9_]+", "", caption or "")
+    return bool(cleaned.strip(" \t\r\n,.-"))
+
+
+def _gemini_api_keys() -> list:
+    """Config এবং environment থেকে unique Gemini keys-এর ordered list ফেরত দেয়।"""
+    candidates = list(GEMINI_API_KEYS or [])
+    candidates.extend([
+        os.getenv("GEMINI_API_KEY_1", ""),
+        os.getenv("GEMINI_API_KEY_2", ""),
+        os.getenv("GEMINI_API_KEY", ""),
+    ])
+    keys, seen = [], set()
+    for value in candidates:
+        key = str(value or "").strip()
+        if key and key not in seen:
+            keys.append(key)
+            seen.add(key)
+    return keys
+
+
+def _extract_gemini_response_text(payload: dict) -> str:
+    """Gemini generateContent response থেকে text বের করে।"""
+    chunks = []
+    for candidate in payload.get("candidates", []) or []:
+        content = candidate.get("content") or {}
+        for part in content.get("parts", []) or []:
+            text = part.get("text")
+            if isinstance(text, str) and text.strip():
+                chunks.append(text.strip())
+    return "\n".join(chunks).strip()
+
+
+def _gemini_call_sync(
+    image_bytes: bytes, mime_type: str, prompt: str, model: str, api_key: str
+) -> str:
+    """একটি নির্দিষ্ট Gemini key/model দিয়ে image prompt চালায়।"""
+    image_data = base64.b64encode(image_bytes).decode("ascii")
+    body = {
+        "contents": [{
+            "parts": [
+                {"inline_data": {"mime_type": mime_type, "data": image_data}},
+                {"text": prompt},
+            ]
+        }],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 220},
+    }
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent?key={api_key}"
+    )
+    request = urllib.request.Request(
+        endpoint,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=90) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    result = _extract_gemini_response_text(payload)
+    if not result:
+        raise RuntimeError("Gemini returned an empty response")
+    return result[:900].strip()
+
+
+def _gemini_caption_pipeline_sync(image_bytes: bytes, mime_type: str) -> str:
+    """প্রথমে draft, পরে আলাদা key দিয়ে verification/correction চালায়।"""
+    keys = _gemini_api_keys()
+    if not keys:
+        raise RuntimeError(
+            "Gemini API key configured নয়; GEMINI_API_KEYS বা GEMINI_API_KEY_1/2 দিন"
+        )
+
+    draft_key_index = None
+    draft = None
+    last_error = None
+    failed_draft_indices = set()
+    # Key 1 আগে; limit/error হলে পরের key draft হিসেবে কাজ করবে।
+    for index, api_key in enumerate(keys):
+        try:
+            draft = _gemini_call_sync(
+                image_bytes, mime_type, AI_IMAGE_CAPTION_PROMPT,
+                GEMINI_MODEL, api_key,
+            )
+            draft_key_index = index
+            logger.info(f"✅ Gemini draft caption generated using key slot {index + 1}")
+            break
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", "replace")[:240]
+            last_error = RuntimeError(f"HTTP {error.code}: {detail}")
+            failed_draft_indices.add(index)
+            logger.warning(f"⚠️ Gemini draft key slot {index + 1} failed; next key চেষ্টা হবে")
+        except Exception as error:
+            last_error = error
+            failed_draft_indices.add(index)
+            logger.warning(f"⚠️ Gemini draft key slot {index + 1} error; next key চেষ্টা হবে")
+    if draft is None:
+        raise last_error or RuntimeError("Gemini draft caption failed")
+
+    if len(keys) < 2:
+        return draft
+
+    review_prompt = (
+        "এই ছবির দৃশ্য/লেখার সঙ্গে নিচের বাংলা draft caption মিলিয়ে পরীক্ষা করুন। "
+        "ভুল, অনুমান বা ছবিতে নেই এমন তথ্য থাকলে ঠিক করে দিন; সঠিক হলে একই caption রাখুন। "
+        "শুধু চূড়ান্ত ১-৩ বাক্যের বাংলা caption দিন, কোনো ব্যাখ্যা বা hashtag নয়।\n\n"
+        f"DRAFT:\n{draft}"
+    )
+    # Draft key বাদ দিয়ে পরের key-কে reviewer করা হয়; তৃতীয়/পরের key-ও fallback।
+    review_order = [
+        i for i in range(len(keys))
+        if i != draft_key_index and i not in failed_draft_indices
+    ]
+    if not review_order:
+        return draft
+    preferred = 1 if 1 in review_order else review_order[0]
+    review_order.remove(preferred)
+    review_order.insert(0, preferred)
+    for index in review_order:
+        try:
+            reviewed = _gemini_call_sync(
+                image_bytes, mime_type, review_prompt,
+                GEMINI_MODEL, keys[index],
+            )
+            logger.info(f"✅ Gemini caption verified using key slot {index + 1}")
+            return reviewed
+        except urllib.error.HTTPError as error:
+            logger.warning(
+                f"⚠️ Gemini review key slot {index + 1} failed; draft রাখা হবে"
+            )
+        except Exception:
+            logger.warning(
+                f"⚠️ Gemini review key slot {index + 1} error; draft রাখা হবে"
+            )
+    return draft
+
+
+async def generate_image_caption(
+    client: Client, message, current_caption: str, channel_config: dict = None
+) -> str:
+    """Configured channel-এর photo-তে draft+review caption তৈরি করে।"""
+    enabled = AI_IMAGE_CAPTION_ENABLED
+    if channel_config is not None:
+        enabled = channel_config.get("ai_image_caption_enabled", enabled)
+    if not enabled or not getattr(message, "photo", None):
+        return current_caption
+    if AI_IMAGE_CAPTION_ONLY_IF_EMPTY and _caption_has_meaningful_text(current_caption):
+        return current_caption
+    try:
+        media = await client.download_media(message, in_memory=True)
+        if media is None:
+            raise RuntimeError("image download returned no data")
+        image_bytes = media.getvalue() if hasattr(media, "getvalue") else bytes(media)
+        generated = await asyncio.to_thread(
+            _gemini_caption_pipeline_sync, image_bytes, "image/jpeg"
+        )
+        logger.info(f"✅ AI image caption generated for message id={message.id}")
+        return generated
+    except Exception as error:
+        logger.warning(
+            f"⚠️ AI image caption skipped for message id={message.id}: "
+            f"{type(error).__name__}: {error}"
+        )
+        return current_caption
+
+
 async def copy_to_target_with_caption(
     client: Client,
     target_channel_id: int,
@@ -819,6 +1011,11 @@ async def run_refresh(target_index: int = 0):
             logger.info(f"🎯 {upstream_config.get('name')} থেকে oldest post id={old_id} নির্বাচিত")
             upstream_new = None
             try:
+                # For captionless/tag-only image posts, generate one Bengali summary
+                # before the same caption is copied through the chain.
+                caption = await generate_image_caption(
+                    client, msg, caption, channel_config=target_config
+                )
                 upstream_caption, upstream_entities = channel_caption_payload(
                     caption, upstream_config, is_friday,
                     getattr(upstream_chat, "username", None),
