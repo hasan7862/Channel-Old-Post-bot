@@ -60,7 +60,7 @@ FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 # GEMINI_API_KEY_1 / GEMINI_API_KEY_2 ব্যবহার করাই ভালো; খালি slot নিজে থেকে বাদ যাবে।
 GEMINI_API_KEYS = [
     "🫯A🥱Q.A🌼b8RN🫰6LqhAQ🍂9uhM-B3🦋brI5HwEzq🌹CoQ23kTuhx9🍁LS-E-bqceAJw💔",  # Gemini API key 1
-    "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣",  # Gemini API key 2
+    "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣", # Gemini API key 2
     # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
     # "আপনার Gemini API key 3",
 ]
@@ -98,11 +98,6 @@ TARGET_CHANNELS = [
             ("11:30", "AM"),
             ("05:00", "AM"),
         ],
-        "friday_schedule_times": [
-            ("12:00", "AM"),
-            ("08:30", "AM"),
-            ("01:15", "PM"),
-        ],
         "approval_enabled": True,
         "join_requests_per_run": 80,
     },
@@ -118,11 +113,6 @@ TARGET_CHANNELS = [
             ("09:15", "AM"),
             ("02:30", "PM"),
             ("06:15", "PM"),
-        ],
-        "friday_schedule_times": [
-            ("12:00", "AM"),
-            ("08:30", "AM"),
-            ("01:15", "PM"),
         ],
         "approval_enabled": True,
         "join_requests_per_run": 80,
@@ -1063,6 +1053,12 @@ async def run_source_fanout():
                     logger.info(
                         f"🗑️ {target_config.get('name')} old post deleted: {previous[0].id}"
                     )
+                if target_config.get("approval_enabled", False):
+                    await approve_target_join_requests(
+                        client,
+                        target_chat.id,
+                        int(target_config.get("join_requests_per_run", JOIN_REQUESTS_PER_RUN)),
+                    )
                 copied += 1
                 logger.info(
                     f"✅ Source old post {message.id} fan-out → {target_config.get('name')}"
@@ -1120,6 +1116,12 @@ async def run_target_self_refresh(target_index: int):
             caption_entities=entities,
         )
         await client.delete_messages(target_chat.id, message.id)
+        if target_config.get("approval_enabled", False):
+            await approve_target_join_requests(
+                client,
+                target_chat.id,
+                int(target_config.get("join_requests_per_run", JOIN_REQUESTS_PER_RUN)),
+            )
         logger.info(
             f"✅ {target_config.get('name')} own old post {message.id} refreshed → {new_message.id}"
         )
