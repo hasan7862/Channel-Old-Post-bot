@@ -38,6 +38,7 @@ SOURCE_CONFIG = {
         ("03:45", "AM"),
         ("03:45", "PM"),
         ("10:30", "AM"),
+        ("10:30", "PM"),
     ],
     "friday_schedule_times": [
         ("12:00", "AM"),
@@ -99,7 +100,7 @@ TARGET_CHANNELS = [
             ("05:00", "AM"),
         ],
         "approval_enabled": True,
-        "join_requests_per_run": 80,
+        "join_requests_per_run": 100,
     },
     {
         "name": "Dawah364",
@@ -115,7 +116,7 @@ TARGET_CHANNELS = [
             ("06:15", "PM"),
         ],
         "approval_enabled": True,
-        "join_requests_per_run": 80,
+        "join_requests_per_run": 100,
     },
 ]
 
