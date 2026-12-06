@@ -92,7 +92,7 @@ TARGET_CHANNELS = [
         "name": "Target 1",
         "username": "Islamic_Stor",
         "id": -1003704917412,
-        "ai_image_caption_enabled": False,
+        "ai_image_caption_enabled": True,
         "auto_username_tags": True,
         "legacy_search_tags": "#IslamicStore",
         "schedule_times": [
