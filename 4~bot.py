@@ -62,7 +62,9 @@ FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 GEMINI_API_KEYS = [
     "🫯A🥱Q.A🌼b8RN🫰6LqhAQ🍂9uhM-B3🦋brI5HwEzq🌹CoQ23kTuhx9🍁LS-E-bqceAJw💔",  # Gemini API key 1
     "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣", # Gemini API key 2
-    # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
+    "🥺A👑Q.A😭b8RN💔6LnBs48🌺aia9UUS🏵️Bxwn3J5Wmk🍂tfpHh28🙌hoFXn5a7🌿Fy-amw🤲",
+    "🦋A💡Q.A🫰b8RN6K🥶DBen4L8T🥱OWzN9WLqN🌿LcPB0oLnc🍁HK69XBel4R😜tU6Pt_w💜",
+  # আরও key দরকার হলে এখানে নতুন line যোগ করুন:
     # "আপনার Gemini API key 3",
 ]
 AI_IMAGE_CAPTION_ENABLED = True  # channel config-এ False হলে ওই channel-এ বন্ধ থাকবে
