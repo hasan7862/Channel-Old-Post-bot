@@ -60,7 +60,7 @@ FRIDAY_SCHEDULE_TIMES = SOURCE_CONFIG["friday_schedule_times"]
 # এখানে নিজের Gemini key ১ ও ২ বসাতে পারেন। নিরাপত্তার জন্য environment variable
 # GEMINI_API_KEY_1 / GEMINI_API_KEY_2 ব্যবহার করাই ভালো; খালি slot নিজে থেকে বাদ যাবে।
 GEMINI_API_KEYS = [
-    "🫯A🥱Q.A🌼b8RN🫰6LqhAQ🍂9uhM-B3🦋brI5HwEzq🌹CoQ23kTuhx9🍁LS-E-bqceAJw💔",  # Gemini API key 1
+    "🫯A🥱Q.A🌼b8RN🫰6LqhAQ🍂9uhM-B3🦋brI5HwEzq🌹CoQ23kTu🫰hx9🍁LS-E-bqceAJw💔",  # Gemini API key 1
     "👌A🌺Q.A🦋b8RN🤣6I55Og🌺fpVNGo6🏵️1vBkZLLdr😬W7TEgFC💔aH08cJ8🌿mVQcD0sgQ🤣", # Gemini API key 2
     "🥺A👑Q.A😭b8RN💔6LnBs48🌺aia9UUS🏵️Bxwn3J5Wmk🍂tfpHh28🙌hoFXn5a7🌿Fy-amw🤲",
     "🦋A💡Q.A🫰b8RN6K🥶DBen4L8T🥱OWzN9WLqN🌿LcPB0oLnc🍁HK69XBel4R😜tU6Pt_w💜",
